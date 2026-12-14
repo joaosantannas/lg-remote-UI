@@ -3,21 +3,22 @@ package com.github.heroslender.lgtvcontroller.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons.Filled
-import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.github.heroslender.lgtvcontroller.ui.theme.AppColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +44,8 @@ fun ConnectedDeviceScaffold(
     textInputState: TvTextInputState,
     topBar: @Composable () -> Unit = {},
     containerColor: Color = MaterialTheme.colorScheme.background,
+    /** Mostra o botão flutuante "Teclado" quando a TV abre o teclado dela. */
+    showKeyboardButton: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val stackedSnackbarHostState = rememberStackedSnackbarHostState()
@@ -53,34 +56,23 @@ fun ConnectedDeviceScaffold(
         }
     }
 
-    var isTextSet by remember { mutableStateOf<String?>(null) }
-    if (isTextSet != null) {
-        stackedSnackbarHostState.showSnackbar(
-            Snackbar.success(
-                title = stringResource(string.text_input_dialog_success_title),
-                description = stringResource(
-                    string.text_input_dialog_success_description,
-                    isTextSet ?: ""
-                )
-            )
-        )
-        isTextSet = null
+    // Teclado do celular para digitar na TV
+    var showKeyboard by rememberSaveable { mutableStateOf(false) }
+    var wasKeyboardOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(textInputState.isKeyboardOpen) {
+        val open = textInputState.isKeyboardOpen
+        when {
+            // A TV abriu o teclado dela: abre o do celular automaticamente.
+            open && !wasKeyboardOpen -> showKeyboard = true
+            // A TV fechou o teclado (busca enviada, saiu do campo): fecha o painel.
+            !open && wasKeyboardOpen -> showKeyboard = false
+        }
+        wasKeyboardOpen = open
     }
-
-    var showKeyboardTextInputDialog by remember { mutableStateOf(false) }
-    if (showKeyboardTextInputDialog) {
-        TextInputDialog(
-            title = stringResource(string.text_input_dialog_title),
-            onBackspace = { textInputState.sendBackspace() },
-            onEnter = { textInputState.sendEnter() },
-            onConfirmation = {
-                textInputState.sendText(it)
-                isTextSet = it
-                showKeyboardTextInputDialog = false
-            },
-            onDismissRequest = {
-                showKeyboardTextInputDialog = false
-            },
+    if (showKeyboard) {
+        TvKeyboardSheet(
+            textInputState = textInputState,
+            onDismiss = { showKeyboard = false },
         )
     }
 
@@ -90,10 +82,8 @@ fun ConnectedDeviceScaffold(
         containerColor = containerColor,
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
-            AnimatedVisibility(textInputState.isKeyboardOpen) {
-                TextInputBottomBar(onClick = {
-                    showKeyboardTextInputDialog = true
-                })
+            AnimatedVisibility(showKeyboardButton && textInputState.isKeyboardOpen && !showKeyboard) {
+                TextInputBottomBar(onClick = { showKeyboard = true })
             }
         },
         snackbarHost = { StackedSnackbarHost(hostState = stackedSnackbarHostState) },
@@ -103,7 +93,9 @@ fun ConnectedDeviceScaffold(
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            content()
+            CompositionLocalProvider(LocalOpenTvKeyboard provides { showKeyboard = true }) {
+                content()
+            }
         }
     }
 }
@@ -112,21 +104,20 @@ fun ConnectedDeviceScaffold(
 fun TextInputBottomBar(
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(),
-                onClick = onClick,
-            )
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(50))
+            .background(AppColors.Accent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Filled.Keyboard, null)
-        Text("Text Input", modifier = Modifier.padding(start = 8.dp))
+        Icon(Icons.Rounded.Keyboard, null, tint = AppColors.Content)
+        Text(
+            stringResource(string.tv_keyboard_button),
+            color = AppColors.Content,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }

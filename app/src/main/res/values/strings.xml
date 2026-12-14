@@ -62,4 +62,10 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="all_apps_hidden">All apps are hidden. Tap Organize to show them again.</string>
+    <string name="tv_keyboard_title">Type on the TV</string>
+    <string name="tv_keyboard_hint">Each letter appears on the TV as you type. A search field must be selected on the TV.</string>
+    <string name="tv_keyboard_placeholder">Type here…</string>
+    <string name="tv_keyboard_button">Keyboard</string>
+    <string name="tv_keyboard_backspace">Delete</string>
+    <string name="tv_keyboard_enter">Enter</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Mouse
@@ -72,6 +73,7 @@ import com.github.heroslender.lgtvcontroller.device.DeviceControllerButton
 import com.github.heroslender.lgtvcontroller.device.DeviceStatus
 import com.github.heroslender.lgtvcontroller.device.impl.PreviewDevice
 import com.github.heroslender.lgtvcontroller.ui.ConnectedDeviceScaffold
+import com.github.heroslender.lgtvcontroller.ui.LocalOpenTvKeyboard
 import com.github.heroslender.lgtvcontroller.ui.TvTextInputState
 import com.github.heroslender.lgtvcontroller.ui.snackbar.Snackbar
 import kotlinx.coroutines.flow.Flow
@@ -146,6 +148,8 @@ fun ControllerScreen(
         errorFlow = errorFlow,
         textInputState = tvTextInputState,
         containerColor = RemoteColors.Background,
+        // Aqui o teclado tem botão fixo na faixa do touchpad (o flutuante cobriria os botões).
+        showKeyboardButton = false,
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -355,6 +359,12 @@ private fun Touchpad(
                 contentDescription = stringResource(string.info_button),
                 enabled = has(DeviceControllerButton.INFO),
                 onClick = { exec(DeviceControllerButton.INFO) },
+            )
+            val openKeyboard = LocalOpenTvKeyboard.current
+            RemoteGhostButton(
+                icon = Icons.Rounded.Keyboard,
+                contentDescription = stringResource(string.tv_keyboard_button),
+                onClick = openKeyboard,
             )
             RemoteGhostButton(
                 icon = if (pointerMode) Icons.Rounded.OpenWith else Icons.Rounded.Mouse,
