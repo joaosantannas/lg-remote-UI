@@ -16,13 +16,27 @@ android {
         minSdk = 30
         targetSdk = 34
 
-        versionCode = 13
-        versionName = "0.5.1"
+        versionCode = 14
+        versionName = "0.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Chave fixa para o APK de debug: sem ela, cada compilação no GitHub sai
+    // assinada com uma chave diferente e o Android exige desinstalar antes de atualizar.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("signing/fork-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

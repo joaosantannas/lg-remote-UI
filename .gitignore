@@ -208,3 +208,5 @@ fabric.properties
 !/gradle/wrapper/gradle-wrapper.jar
 
 # End of https://www.toptal.com/developers/gitignore/api/android,androidstudio,gradle,kotlin
+# Chave de debug fixa do fork (só assina o APK de teste)
+!app/signing/fork-debug.keystore
