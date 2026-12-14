@@ -30,16 +30,39 @@ jobs:
           name: lg-remote-ui
           path: app/build/outputs/apk/debug/*.apk
 
-      # Ao enviar uma tag "v..." (ex.: v0.6.0), publica o APK em Releases.
-      # Tags com hífen (ex.: v0.6.0-beta.1) saem como pré-lançamento.
+      # Publica o APK em Releases, com a versão do app (versionName) no nome.
+      #   main         -> release "v0.6.0"
+      #   outros ramos -> pré-lançamento "v0.6.0-<ramo>"
+      # Cada versão tem um release só: uma nova compilação da mesma versão
+      # substitui o APK. Para um release novo, aumente o versionName.
       - name: Preparar APK do release
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: cp app/build/outputs/apk/debug/app-debug.apk "LG-TV-Controller-${GITHUB_REF_NAME}.apk"
+        id: rel
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          BRANCH="${GITHUB_REF_NAME//\//-}"
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            TAG="v$VERSION"; PRE=false
+          else
+            TAG="v$VERSION-$BRANCH"; PRE=true
+          fi
+          APK="LG-TV-Controller-$TAG.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "pre=$PRE" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
 
       - name: Publicar em Releases
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: LG-TV-Controller-${{ github.ref_name }}.apk
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          generate_release_notes: true
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: LG TV Controller ${{ steps.rel.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ steps.rel.outputs.pre }}
+          files: ${{ steps.rel.outputs.apk }}
+          overwrite_files: true
+          body: |
+            APK de teste (debug) do LG TV Controller.
+
+            **Como instalar:** baixe o arquivo `.apk` abaixo, abra no celular e permita a instalação quando o Android pedir.
+
+            Se você tem uma versão instalada que foi baixada antes da v0.6.0, desinstale-a primeiro: a chave de assinatura do app mudou. Das próximas vezes, basta instalar por cima.
